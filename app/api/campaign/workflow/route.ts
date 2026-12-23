@@ -3,6 +3,8 @@ import { campaignDb } from '@/lib/supabase-db'
 import { supabase } from '@/lib/supabase'
 import { CampaignStatus } from '@/types'
 import { getUserFriendlyMessage } from '@/lib/whatsapp-errors'
+import { verifyQstashSignature } from '@/lib/qstash-auth'
+import { isInternalRequest } from '@/lib/internal-auth'
 
 interface Contact {
   phone: string
@@ -55,7 +57,7 @@ async function updateContactStatus(campaignId: string, phone: string, status: 's
 
 // Upstash Workflow - Durable background processing
 // Each step is a separate HTTP request, bypasses Vercel 10s timeout
-export const { POST } = serve<CampaignWorkflowInput>(
+const workflow = serve<CampaignWorkflowInput>(
   async (context) => {
     const { campaignId, templateName, contacts, templateVariables, phoneNumberId, accessToken } = context.requestPayload
 
@@ -204,3 +206,12 @@ export const { POST } = serve<CampaignWorkflowInput>(
     retries: 3,
   }
 )
+
+export async function POST(request: Request) {
+  // O serve() só confere a assinatura se as chaves estiverem no ambiente; aqui é sempre.
+  const signature = request.headers.get('upstash-signature')
+  if (!isInternalRequest(request) && !(await verifyQstashSignature(signature, await request.clone().text()))) {
+    return Response.json({ error: 'Assinatura do QStash ausente ou inválida' }, { status: 401 })
+  }
+  return workflow.POST(request)
+}

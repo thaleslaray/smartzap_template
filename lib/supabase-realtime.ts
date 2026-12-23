@@ -10,6 +10,79 @@ import { getSupabaseBrowser } from './supabase'
 import type { RealtimeTable, RealtimeEventType, RealtimePayload, ChannelStatus } from '@/types'
 
 // ============================================================================
+// AVISOS DE MUDANÇA (broadcast)
+// ============================================================================
+
+interface ChangeMessage {
+    table: string
+    eventType: 'INSERT' | 'UPDATE' | 'DELETE'
+    row?: Record<string, unknown>
+}
+
+type Listener = (change: ChangeMessage) => void
+
+// Um só canal com o tópico usado pelo gatilho do banco, dividido entre os hooks.
+const listeners = new Map<RealtimeChannel, Listener[]>()
+let changesChannel: RealtimeChannel | null = null
+
+export function matchesChange(
+    change: ChangeMessage,
+    table: string,
+    event: RealtimeEventType,
+    filter?: string
+): boolean {
+    if (change.table !== table) return false
+    if (event !== '*' && change.eventType !== event) return false
+    if (!filter) return true
+    const [column, value] = filter.split('=eq.')
+    return String(change.row?.[column]) === value
+}
+
+function addChangeListener(
+    owner: RealtimeChannel,
+    table: string,
+    event: RealtimeEventType,
+    callback: (payload: RealtimePayload) => void,
+    filter?: string
+): void {
+    const supabase = getSupabaseBrowser()
+    if (!supabase) return
+
+    const listener: Listener = (change) => {
+        if (!matchesChange(change, table, event, filter)) return
+        const row = change.row ?? {}
+        callback({
+            schema: 'public',
+            table: change.table,
+            commit_timestamp: new Date().toISOString(),
+            eventType: change.eventType,
+            new: change.eventType === 'DELETE' ? {} : row,
+            old: change.eventType === 'DELETE' ? row : {},
+            errors: null,
+        } as unknown as RealtimePayload)
+    }
+    listeners.set(owner, [...(listeners.get(owner) ?? []), listener])
+
+    if (!changesChannel) {
+        changesChannel = supabase
+            .channel('smartzap-changes')
+            .on('broadcast', { event: 'change' }, (message) => {
+                const change = message.payload as ChangeMessage
+                listeners.forEach((list) => list.forEach((notify) => notify(change)))
+            })
+        changesChannel.subscribe()
+    }
+}
+
+function removeChangeListeners(owner: RealtimeChannel): void {
+    listeners.delete(owner)
+    if (!listeners.size && changesChannel) {
+        getSupabaseBrowser()?.removeChannel(changesChannel)
+        changesChannel = null
+    }
+}
+
+// ============================================================================
 // CHANNEL MANAGER
 // ============================================================================
 
@@ -50,6 +123,10 @@ export function subscribeToTable<T extends Record<string, unknown> = Record<stri
         ...(filter && { filter }),
     }
 
+    // Com o banco fechado à chave pública (migration 0002), o aviso chega por broadcast.
+    // O postgres_changes abaixo continua valendo para quem ainda não aplicou a migration.
+    addChangeListener(channel, table, event, callback as (payload: RealtimePayload) => void, filter)
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return channel.on('postgres_changes' as any, config as any, (payload: any) => {
         callback(payload as RealtimePayload<T>)
@@ -88,6 +165,7 @@ export async function activateChannel(
 export function removeChannel(channel: RealtimeChannel): void {
     const supabase = getSupabaseBrowser()
     if (!supabase) return
+    removeChangeListeners(channel)
     supabase.removeChannel(channel)
 }
 

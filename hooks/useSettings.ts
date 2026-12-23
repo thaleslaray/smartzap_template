@@ -17,6 +17,7 @@ import { SetupStep } from '../components/features/settings/SetupWizardView';
 interface WebhookInfo {
   webhookUrl: string;
   webhookToken: string;
+  signatureVerification?: boolean;
   stats: {
     lastEventAt: string | null;
     todayDelivered: number;
@@ -471,6 +472,7 @@ export const useSettingsController = () => {
     // Webhook info
     webhookUrl: webhookQuery.data?.webhookUrl,
     webhookToken: webhookQuery.data?.webhookToken,
+    webhookSignatureVerification: webhookQuery.data?.signatureVerification,
     webhookStats: webhookQuery.data?.stats,
     // Phone numbers for webhook override
     phoneNumbers: phoneNumbersQuery.data || [],

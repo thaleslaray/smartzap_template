@@ -76,6 +76,13 @@ smartzapv2/
     > 📘 **Precisa de ajuda com as chaves?**
     > Consulte nosso [Guia de Configuração Detalhado](docs/GUIA_CONFIGURACAO.md) para um passo a passo completo.
 
+## 🔒 Segurança
+
+- Painel e API exigem login ou chave de API. Depois que a senha e o banco estão configurados, o instalador (`/setup`) também exige login.
+- **Quem já tinha o SmartZap instalado:** abra o **SQL Editor** do Supabase e execute `supabase/migrations/0002_lock_public_access.sql`. Sem isso, a chave pública do Supabase continua lendo e alterando o banco. A migration também encerra a sessão atual.
+- Defina `META_APP_SECRET` (o App Secret do app da Meta). Sem ele, o webhook não confere a assinatura: aceita apenas eventos com o ID da sua conta de WhatsApp Business.
+- Quem monitora `/api/health` ou `/api/system` de fora precisa enviar o header `X-API-Key`.
+
 ## 📦 Stack Tecnológico
 
 - **Frontend:** Next.js 15, React 19, Tailwind CSS, Shadcn/ui.

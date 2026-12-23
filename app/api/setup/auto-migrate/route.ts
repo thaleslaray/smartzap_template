@@ -36,8 +36,10 @@ export async function GET() {
         // Tables don't exist, run migration
         console.log('Running database migration...')
 
-        const sqlPath = path.join(process.cwd(), 'lib', 'migrations', '0001_initial_schema.sql')
-        const sql = await fs.readFile(sqlPath, 'utf-8')
+        const migrations = ['0001_initial_schema.sql', '0002_lock_public_access.sql']
+        const sql = (await Promise.all(
+            migrations.map((file) => fs.readFile(path.join(process.cwd(), 'lib', 'migrations', file), 'utf-8'))
+        )).join('\n\n')
 
         // Execute migration using Supabase SQL endpoint
         const { error: migrationError } = await supabase.rpc('exec_sql', { sql_query: sql })

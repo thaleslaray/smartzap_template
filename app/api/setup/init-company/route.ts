@@ -35,8 +35,10 @@ export async function GET() {
 
             await client.connect()
 
-            const sqlPath = path.join(process.cwd(), 'lib', 'migrations', '0001_initial_schema.sql')
-            const sql = await fs.readFile(sqlPath, 'utf-8')
+            const migrations = ['0001_initial_schema.sql', '0002_lock_public_access.sql']
+            const sql = (await Promise.all(
+                migrations.map((file) => fs.readFile(path.join(process.cwd(), 'lib', 'migrations', file), 'utf-8'))
+            )).join('\n\n')
 
             await client.query(sql)
             await client.end()
