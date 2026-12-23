@@ -10,7 +10,8 @@ export async function GET() {
         // Read specific migration files in order
         // 0001 now contains EVERYTHING (consolidated)
         const files = [
-            '0001_initial_schema.sql'
+            '0001_initial_schema.sql',
+            '0002_lock_public_access.sql'
         ]
 
         let fullSql = ''

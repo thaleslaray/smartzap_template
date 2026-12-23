@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { verifyMetaWebhook } from '@/lib/meta-webhook-auth'
 import { supabase } from '@/lib/supabase'
 import {
   mapWhatsAppError,
@@ -73,7 +74,16 @@ export async function GET(request: NextRequest) {
 // Webhook Event Receiver
 // Supabase: fonte da verdade para status de mensagens
 export async function POST(request: NextRequest) {
-  const body = await request.json()
+  const rawBody = await request.text()
+  const auth = await verifyMetaWebhook(request.headers.get('x-hub-signature-256'), rawBody)
+  if (auth === 'unavailable') {
+    // 500 faz a Meta reenviar depois.
+    return NextResponse.json({ status: 'error' }, { status: 500 })
+  }
+  if (auth === 'rejected') {
+    return NextResponse.json({ status: 'unauthorized' }, { status: 401 })
+  }
+  const body = JSON.parse(rawBody)
 
   if (body.object !== 'whatsapp_business_account') {
     return NextResponse.json({ status: 'ignored' })

@@ -5,7 +5,7 @@
  * COMO USAR:
  * 1. Execute este script: npx ts-node scripts/apply-supabase-migration.ts
  * 2. OU copie o SQL de supabase/migrations/0001_initial_schema.sql
- *    e execute no Supabase Dashboard > SQL Editor
+ *    (depois, o 0002_lock_public_access.sql) e execute no Supabase Dashboard > SQL Editor
  */
 
 import { createClient } from '@supabase/supabase-js'

@@ -51,3 +51,6 @@ coverage/
 
 # Backups / Utility
 tmp/
+
+# Supabase CLI
+supabase/.temp/

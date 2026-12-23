@@ -27,10 +27,10 @@ const DEFAULT_NOTIFICATIONS: NotificationConfig[] = [
 
             if (payload.eventType === 'UPDATE') {
                 if (data.status === 'Concluído') {
-                    return `Campanha "${data.name}" concluída!`
+                    return data.name ? `Campanha "${data.name}" concluída!` : 'Campanha concluída!'
                 }
                 if (data.status === 'Falhou') {
-                    return `Campanha "${data.name}" falhou`
+                    return data.name ? `Campanha "${data.name}" falhou` : 'Uma campanha falhou'
                 }
             }
             return null
@@ -42,8 +42,9 @@ const DEFAULT_NOTIFICATIONS: NotificationConfig[] = [
         getMessage: (payload) => {
             if (payload.eventType === 'INSERT') {
                 const data = payload.new as Record<string, unknown> | null
-                if (data?.name) {
-                    return `Novo contato: ${data.name}`
+                // O aviso por broadcast não leva o nome.
+                if (data) {
+                    return data.name ? `Novo contato: ${data.name}` : 'Novo contato adicionado'
                 }
             }
             return null

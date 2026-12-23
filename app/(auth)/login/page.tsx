@@ -35,7 +35,8 @@ function LoginForm() {
           console.log('🔍 [LOGIN] Not configured, redirecting to /setup/start')
           // No MASTER_PASSWORD = needs setup wizard
           router.push('/setup/start')
-        } else if (!data.isSetup) {
+        } else if (!data.isSetup && data.isAuthenticated) {
+          // O instalador pede login: sem sessão, fica aqui para entrar primeiro.
           console.log('🔍 [LOGIN] Not setup, redirecting to /setup/wizard?resume=true')
           router.push('/setup/wizard?resume=true')
         } else if (data.isAuthenticated) {

@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { flowDb } from '@/lib/supabase-db'
 
 import { ContactStatus } from '@/types'
+import { internalAuthHeaders } from '@/lib/internal-auth'
 
 interface DispatchContact {
   phone: string
@@ -178,7 +179,7 @@ export async function POST(request: NextRequest) {
 
       const response = await fetch(`${baseUrl}/api/campaign/workflow`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...internalAuthHeaders() },
         body: JSON.stringify(workflowPayload),
       })
 

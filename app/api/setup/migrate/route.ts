@@ -53,7 +53,8 @@ export async function POST(request: NextRequest) {
         // Read SQL files (default 'migrate' action)
         const migrationsDir = path.join(process.cwd(), 'lib/migrations')
         const files = [
-            '0001_initial_schema.sql'
+            '0001_initial_schema.sql',
+            '0002_lock_public_access.sql'
         ]
 
         let fullSql = ''

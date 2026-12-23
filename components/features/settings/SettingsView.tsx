@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { WebhookSignatureWarning } from './WebhookSignatureWarning';
 import { AlertTriangle, HelpCircle, Save, RefreshCw, Wifi, Edit2, Shield, AlertCircle, UserCheck, Smartphone, X, Copy, Check, ExternalLink, Webhook, Clock, Phone, Trash2, Loader2, ChevronDown, ChevronUp, Zap, ArrowDown, CheckCircle2, Circle, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppSettings } from '../../../types';
@@ -36,6 +37,7 @@ interface SettingsViewProps {
   // Webhook props
   webhookUrl?: string;
   webhookToken?: string;
+  webhookSignatureVerification?: boolean;
   webhookStats?: WebhookStats | null;
   // Phone numbers for webhook override
   phoneNumbers?: PhoneNumber[];
@@ -89,6 +91,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onRefreshLimits,
   webhookUrl,
   webhookToken,
+  webhookSignatureVerification,
   webhookStats,
   phoneNumbers,
   phoneNumbersLoading,
@@ -641,6 +644,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               Webhooks são notificações que a Meta envia quando algo acontece (mensagem entregue, lida, etc).
             </p>
 
+            <WebhookSignatureWarning show={webhookSignatureVerification === false} />
+
             {/* SmartZap Webhook Info */}
             <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 mb-6">
               <h4 className="font-medium text-blue-300 mb-3 flex items-center gap-2">
@@ -671,6 +676,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </p>
                 </div>
               )}
+
+              <WebhookSignatureWarning show={webhookSignatureVerification === false} />
 
               <div className="space-y-3">
                 <div className="flex gap-2">

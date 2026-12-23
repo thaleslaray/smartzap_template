@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { settingsDb } from '@/lib/supabase-db'
+import { hasMetaAppSecret } from '@/lib/meta-webhook-auth'
 
 // Get or generate webhook verify token (stored in Supabase settings)
 async function getVerifyToken(): Promise<string> {
@@ -13,7 +14,7 @@ async function getVerifyToken(): Promise<string> {
     // Generate new UUID token and store in Supabase
     const newToken = crypto.randomUUID()
     await settingsDb.set('webhook_verify_token', newToken)
-    console.log('🔑 Generated new webhook verify token:', newToken)
+    console.log('🔑 Generated new webhook verify token')
     return newToken
   } catch {
     // Fallback to env var
@@ -47,6 +48,7 @@ export async function GET() {
   return NextResponse.json({
     webhookUrl,
     webhookToken,
+    signatureVerification: await hasMetaAppSecret(),
     stats: null, // Stats removed - use campaign details page instead
   })
 }
